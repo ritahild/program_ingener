@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: Review Classifier API
+  version: 1.0.0
+paths:
+  /api/v1/classify:
+    post:
+      summary: Классифицировать тональность отзыва
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassifyRequest' }
+            examples:
+              negative:
+                value: { text: "Товар ужасный, сломался через день!" }
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassifyResponse' }
+              examples:
+                negative:
+                  value: { sentiment: negative, critical: true, score: -5.5 }
+        '400':
+          description: Некорректный запрос (нет text, пустой, слишком длинный, невалидный JSON)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                missing:
+                  value: { error: text is required }
+        '405':
+          description: Допустим только POST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Внутренний сбой
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                fail:
+                  value: { error: internal error }
+  /health:
+    get:
+      summary: Проверка живости
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: UP }
+components:
+  schemas:
+    ClassifyRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 5000 }
+    ClassifyResponse:
+      type: object
+      required: [sentiment, critical, score]
+      properties:
+        sentiment: { type: string, enum: [positive, negative] }
+        critical: { type: boolean, description: "true для negative — пересылать в службу качества" }
+        score: { type: number, format: double }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
